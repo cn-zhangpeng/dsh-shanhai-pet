@@ -40,6 +40,14 @@ const MAX_SESSIONS = 40
 // 免得灵宠一直停在"琢磨中"直到 30 分钟的 TTL。
 const STREAM_STALE_MS = 5 * 60 * 1000
 const STREAM_PHASES = new Set(['listening', 'thinking', 'review'])
+// 真正"在跑"的相位：idle / done / failed / waiting 都不算（waiting 是在等人，没在干活）。
+// 悬停卡片上的"{n} 个会话在跑"只数这一组，别把最近活跃过的空闲会话算成在跑。
+const BUSY_PHASES = new Set(['listening', 'thinking', 'tool', 'review'])
+// 会话被重新加载回内存时，DSH 会把既有的事件重新投递给 session/event 订阅者，
+// 事件带的是当初发生时的 time（也可能是几小时前的）。实时事件从产生到投递只有
+// 毫秒级延迟，所以投递时已经"过期"的事件一律当回放丢弃：否则一打开应用，
+// 侧边栏里十几个早就收工的会话会被重新登记成在跑，相位也会被旧事件带歪。
+const REPLAY_LAG_MS = 15 * 1000
 // 播报：同一条台词 2s 内不重复刷；步骤内容截 24 字，长任务名不挤爆气泡。
 const SPEECH_GAP_MS = 2000
 const SPEECH_TEXT_MAX = 24
@@ -568,6 +576,8 @@ export function createTracker() {
   function onEvent(session, event) {
     if (!session || !event) return
     if (session.header && session.header.origin === 'subagent') return
+    // 只认"刚发生"的事件：会话重载时投递的历史事件带旧 time，不能当实时状态。
+    if (typeof event.time === 'number' && Date.now() - event.time > REPLAY_LAG_MS) return
     const id = String(session.id)
     const st = get(id)
     prune()
@@ -658,6 +668,13 @@ export function createTracker() {
     prune()
   }
 
+  /** 当前真正在跑的会话数（busy 相位），卡片上的"{n} 个会话在跑"用它。 */
+  function busyCount() {
+    let n = 0
+    for (const st of sessions.values()) if (BUSY_PHASES.has(st.phase)) n += 1
+    return n
+  }
+
   function snapshot() {
     prune()
     const st = lastId ? sessions.get(lastId) : null
@@ -673,6 +690,7 @@ export function createTracker() {
       detail: st ? st.detail : null,
       speech: (st && st.speech) || null,
       sessions: sessions.size,
+      busy: busyCount(),
       version,
     }
   }

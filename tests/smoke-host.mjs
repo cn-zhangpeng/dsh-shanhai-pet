@@ -146,6 +146,32 @@ tracker.onStream(subChunk('reasoning-delta'))
 assert.equal(phase(), 'waiting', '子代理流帧不抢占灵宠')
 assert.equal(tracker.snapshot().sessions, sessionsBefore, '子代理流帧不建会话')
 
+/* ---- 回放的历史事件不算数（投递时已经过期） ---- */
+const seenBefore = tracker.snapshot().sessions
+const restored = { id: 'session-old', header: {} }
+tracker.onEvent(restored, { type: 'turn/start', time: Date.now() - 60 * 60 * 1000, data: { turn: 1 } })
+assert.equal(tracker.snapshot().sessions, seenBefore, '回放的历史事件不登记会话')
+assert.equal(phase(), 'waiting', '回放的历史事件不改相位')
+/* 实时事件的投递延迟是毫秒级：稍有一两秒延迟的仍然算实时，别误杀。 */
+tracker.onEvent(restored, { type: 'turn/start', time: Date.now() - 2000, data: { turn: 1 } })
+assert.equal(tracker.snapshot().sessions, seenBefore + 1, '毫秒级延迟的实时事件照常登记')
+assert.equal(phase(), 'listening', '毫秒级延迟的实时事件照常驱动')
+tracker.onEvent(restored, { type: 'turn/end', time: Date.now(), data: { turn: 1, reason: { kind: 'aborted' } } })
+assert.equal(tracker.snapshot().busy, 0, '收工后不再计入在跑')
+
+/* ---- "在跑"只数真正在跑的会话：最近活跃过但已收工的不算 ---- */
+const busyBefore = tracker.snapshot().busy
+const seenNow = tracker.snapshot().sessions
+assert.equal(busyBefore, 0, 'settle 中/空闲/等待审批都不算在跑')
+const live = { id: 'session-2', header: {} }
+tracker.onEvent(live, { type: 'turn/start', time: Date.now(), data: { turn: 1 } })
+assert.equal(tracker.snapshot().sessions, seenNow + 1, '会话照常登记')
+assert.equal(tracker.snapshot().busy, busyBefore + 1, '在跑的会话计入 busy')
+assert.equal(phase(), 'listening', '事件正常驱动相位')
+tracker.onEvent(live, { type: 'turn/end', time: Date.now(), data: { turn: 1, reason: { kind: 'aborted' } } })
+assert.equal(tracker.snapshot().sessions, seenNow + 1, '收工的会话仍在 TTL 里')
+assert.equal(tracker.snapshot().busy, busyBefore, '收工的会话不再算在跑')
+
 /* 静默兜底：会吐字的相位长时间没有更新 → 判会话已结束，回落 idle。 */
 emit('turn/start', { turn: 8 })
 assert.equal(phase(), 'listening')

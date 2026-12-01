@@ -1874,7 +1874,8 @@ window.__ModuleLoader__.load({
       if (phase === 'idle' && settings.greet) cardStats.push(greetingText(t, new Date().getHours()))
       const companyLine = greetingCompany(t, state && state.company)
       if (companyLine) cardStats.push(companyLine)
-      const sessionCount = state && Number.isFinite(state.sessions) ? state.sessions : 0
+      /* 只数真正在跑的会话：Host 回放历史事件时不会登记，空闲/收工的也不算。 */
+      const sessionCount = state && Number.isFinite(state.busy) ? state.busy : 0
       if (sessionCount > 1) cardStats.push(t('card_sessions').replace('{n}', String(sessionCount)))
       const nowLabel = detail && detail.key ? toolLabel(t, detail) : phaseLabel
       cardStats.push(t('card_phase') + ' · ' + nowLabel)

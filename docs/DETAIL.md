@@ -51,6 +51,7 @@ Host 半区订阅两类事件：
   "company": { "date": "2026-11-20", "firstSeenAt": 1760240000000, "minutes": 96,
                "days": 12, "milestone": 0 },
   "sessions": 1,
+  "busy": 1,
   "version": 42,
   "settings": { "visible": true, "height": 250, "right": 24, "bottom": 14,
                 "blink": true, "float": true, "bubble": true, "poke": true, "narrate": true,
@@ -58,8 +59,14 @@ Host 半区订阅两类事件：
 }
 ```
 
-相位部分是只读的。Host 侧只保留最近活跃的一个会话相位用于显示，
-其余会话只用于计数；状态 30 分钟无活动自动过期。
+相位部分是只读的。Host 侧只保留最近活跃的一个会话相位用于显示；
+`sessions` 是最近 30 分钟内有活动的会话数（状态 30 分钟无活动自动过期），
+`busy` 只数当前真在跑的会话（listening / thinking / tool / review；
+idle、done、failed、waiting 都不算），悬停卡片上的「{n} 个会话在跑」用的是 `busy`：
+刚收工、正在 2.6 秒回落、闲置的和等审批的会话都不该被算成"在跑"。
+会话被重新加载回内存时，DSH 会把既有事件重新投递给 `session/event` 订阅者，
+这些事件带的是当初的 `time`；投递时已经超过 15 秒（`REPLAY_LAG_MS`）的一律当回放丢弃，
+既不登记会话也不改相位——实时事件的投递延迟只有毫秒级。
 
 `speech` 是进度播报：`kind` 取 `todo`（清单步骤，state 为 step / plan / alldone）、
 `done`（整轮收工，可带 done/total）、`failed`（整轮失败）、`waiting`（等审批）。
