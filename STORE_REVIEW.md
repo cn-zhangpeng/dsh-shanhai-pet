@@ -2,7 +2,7 @@
 
 本文件对应 DSH STORE 自动检查提出的三类检查项（与 [dsh-shanhai-stats 的复核](https://github.com/cn-zhangpeng/dsh-shanhai-stats/blob/main/STORE_REVIEW.md) 同一套流程：显式兼容性声明、权限与边界说明、一次性 DSH Profile 的安装 / 启动 / 卸载实测），记录 dsh-shanhai-pet 的声明与验证证据。
 
-- 插件版本 / Plugin version: **0.1.0**
+- 插件版本 / Plugin version: **1.3.4**
 - 复核日期 / Date: **2026-11-20**
 - 仓库 / Repository: <https://github.com/cn-zhangpeng/dsh-shanhai-pet>
 
@@ -13,13 +13,13 @@
 ```json
 "engines": {
   "node": ">=24.9.0",
-  "dsh": ">=0.2.0 <0.3.0"
+  "dsh": "^0.4.0-rc.1"
 }
 ```
 
 | 项目 / Item | 声明 / Declared | 验证基线 / Verified against |
 |---|---|---|
-| DSH | `>=0.2.0 <0.3.0` (`engines.dsh`) | 0.2.2-rc.3（桌面端日常运行）+ 一次性 web-profile |
+| DSH | `^0.4.0-rc.1` (`engines.dsh`) | 0.4.0-rc.2 |
 | Node.js | `>=24.9.0` (`engines.node`) | v24.18.1 |
 | 第三方运行依赖 / Runtime deps | 无 / none | 只用 DSH 注入的 `webServer` 与事件总线 |
 

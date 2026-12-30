@@ -104,7 +104,7 @@ DeepSeek Harness 桌宠插件（山海紫穹系列）：一只住在会话旁的
 
 | 项目 | 范围 | 说明 |
 |---|---|---|
-| DSH | `>=0.2.0 <0.3.0`（`package.json` `engines.dsh`） | 验证基线：DSH 0.2.2-rc.3（桌面端） |
+| DSH | `^0.4.0-rc.1`（`package.json` `engines.dsh`） | 验证基线：DSH 0.4.0-rc.2 |
 | Node.js | `>=24.9.0`（`package.json` `engines.node`） | 与 DSH 运行时要求一致 |
 | 第三方运行依赖 | 无 | 只用 DSH 注入的 `webServer` 与事件总线 |
 
@@ -133,7 +133,7 @@ dsh plugin --profile web add dsh-shanhai-pet
 
 > 锁定版本安装（更安全，推荐生产环境）：
 > ```bash
-> dsh plugin --profile web add dsh-shanhai-pet@1.3.3
+> dsh plugin --profile web add dsh-shanhai-pet@1.3.4
 > ```
 
 也可以直接从 GitHub 安装（未发布到 npm 的分支 / 提交）：
